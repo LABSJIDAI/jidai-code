@@ -1,0 +1,14 @@
+[package]
+name = "jidai-gecko"
+version = "0.0.1"
+description = "The field of dots behind the window, and the gecko that lives in it"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+opencode-kernel = { path = "../../crates/opencode-kernel" }
+rune.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+rune-objc = { workspace = true, features = ["foundation"] }

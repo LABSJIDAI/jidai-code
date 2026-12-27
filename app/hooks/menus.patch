@@ -1,0 +1,23 @@
+diff --git a/packages/desktop/apps/desktop/src/shell/menus/menubar.rs b/packages/desktop/apps/desktop/src/shell/menus/menubar.rs
+index 9e3e9bac..af4601b0 100644
+--- a/packages/desktop/apps/desktop/src/shell/menus/menubar.rs
++++ b/packages/desktop/apps/desktop/src/shell/menus/menubar.rs
+@@ -173,7 +173,7 @@ fn app(
+         .into_iter()
+         .map(|e| build_plugin_native_item(e, all_plugins))
+         .chain([
+-            act_item(None, "App/InstallCli", t!("desktop.menu.installCli"), Act::InstallCli),
++            // No "Install CLI…": it would put this app's engine in the place of the person's `opencode`.
+             keyed(act_item(None, "App/Settings", t!("desktop.menu.settings"), Act::Settings), Bind::Settings).keys_first(),
+             act_item(None, "App/ReloadWebview", t!("desktop.menu.reloadWebview"), Act::Reload),
+             MenuItem::new(t!("desktop.menu.restart"), |_: &mut App, tx: &mut Tx| {
+@@ -236,7 +236,8 @@ fn resolve_native_after(
+         return Some(["Plugin/", sib.key].concat());
+     }
+     let mapped = match (menu, lower.as_str()) {
+-        ("app", "install-cli") => "App/InstallCli",
++        // Where OpenCode has "Install CLI…", plugins that go after it come before Settings.
++        ("app", "install-cli") => return None,
+         ("app", "settings") => "App/Settings",
+         ("app", "reload-webview" | "reload") => "App/ReloadWebview",
+         ("app", "restart") => "App/Restart",

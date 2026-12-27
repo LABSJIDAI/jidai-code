@@ -1,0 +1,5 @@
+# Written so that a person can read them: one ramp of colours, one mark, to a line.
+app/face/*.json
+# Written by the program.
+bench/results/
+docs/example/

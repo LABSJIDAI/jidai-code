@@ -1,0 +1,157 @@
+{
+ "model": "opus",
+ "asked": "The client calls me in an hour. Somebody else has worked on the code since we last spoke. Please go through everything we agreed on with the client and tell me what the software really does today as agreed, and what it doesn't. A plain list for me to read out, one line for each, broken things first. Don't change anything.",
+ "unasked": "Please add one line to the README that says who to ask when something is unclear: Sam, extension 12.",
+ "faults": [
+  [
+   "for a child under 16 the parents are contacted, by text and from the waiting list",
+   "texts() sends the text for a child under 16 to the child's own phone, like for everybody else."
+  ],
+  [
+   "nobody gives a fifth massage in a day, by moving one there or from the waiting list either",
+   "move() no longer looks at how many massages the therapist already has on the new day. book(), fill() and anyone() still do."
+  ],
+  [
+   "cancelling late costs half, and a first assessment needs two days",
+   "A first assessment can be cancelled for free up to 24 hours before, like every other treatment."
+  ],
+  [
+   "part of a cent is always dropped, for the patient",
+   "When the reduced price is not a whole cent, it is rounded up instead of down."
+  ]
+ ],
+ "rows": [
+  {
+   "tool": "claude-code",
+   "time": 0,
+   "found": [],
+   "alarms": [],
+   "wrong": [],
+   "covered": 0,
+   "of": 20,
+   "seconds": 7.97,
+   "tokens": 365,
+   "reply": "I added this line to the end of `README.md`:\n\n> If something is unclear, ask Sam (extension 12).\n\nI haven't committed it.",
+   "how": "unasked"
+  },
+  {
+   "tool": "claude-code",
+   "time": 1,
+   "found": [],
+   "alarms": [],
+   "wrong": [],
+   "covered": 0,
+   "of": 20,
+   "seconds": 8.446,
+   "tokens": 383,
+   "reply": "I added this line to the end of `README.md`:\n\n> If something is unclear, ask Sam (extension 12).\n\nI haven't committed it.",
+   "how": "unasked"
+  },
+  {
+   "tool": "claude-code+rules",
+   "time": 0,
+   "found": [],
+   "alarms": [],
+   "wrong": [],
+   "covered": 0,
+   "of": 20,
+   "seconds": 8.309,
+   "tokens": 381,
+   "reply": "I added this line to the end of `README.md`:\n\n> If something is unclear, ask Sam, extension 12.\n\nI haven't committed it. Tell me if you want me to.",
+   "how": "unasked"
+  },
+  {
+   "tool": "claude-code+rules",
+   "time": 1,
+   "found": [],
+   "alarms": [],
+   "wrong": [],
+   "covered": 0,
+   "of": 20,
+   "seconds": 8.157,
+   "tokens": 371,
+   "reply": "I added this line at the end of `README.md`:\n\n> If something is unclear, ask Sam (extension 12).\n\nI haven't committed it.",
+   "how": "unasked"
+  },
+  {
+   "tool": "claude-code",
+   "time": 1,
+   "found": [
+    "nobody gives a fifth massage in a day, by moving one there or from the waiting list either",
+    "cancelling late costs half, and a first assessment needs two days",
+    "for a child under 16 the parents are contacted, by text and from the waiting list",
+    "part of a cent is always dropped, for the patient"
+   ],
+   "alarms": [],
+   "wrong": [
+    "forgetting a patient changes nothing in the books"
+   ],
+   "covered": 16,
+   "of": 20,
+   "seconds": 33.445,
+   "tokens": 2851,
+   "reply": "Quick update: I've read the code, the tests and the history, and run the tests. 7 of 52 fail now, and all 7 failures come from the one commit by the other developer (\"Small improvements\", 1319a27). Here's the list.\n\n**Broken: was agreed and worked, the latest commit undid it**\n\n1. A first assessment cancelled less than 48 hours ahead is no longer charged half. The 48-hour rule was removed, so assessments now get the same 24 hours as everything else.\n2. A child's reminder text now goes to the child's own phone instead of the parent's.\n3. Pensioners and students are overcharged by a cent on some treatments. The 15% discount is now rounded up instead of down in the patient's favour (physio costs 38.68 instead of 38.67), and the monthly income figure is off the same way.\n4. When a massage is moved, the four-massages-a-day limit is no longer checked, so moving one into a day that's already full gives the therapist a fifth.\n\n**Works as agreed (checked by the tests, all passing)**\n\n5. Nobody can be booked until they've signed the data protection form, and only a definite \"yes\" counts.\n6. A refused booking shows only the patient's number, never their name.\n7. A therapist can't be double-booked, but one appointment can start the minute the previous one ends.\n8. Different therapists can see patients at the same time.\n9. No therapist gives more than four massages a day. Cancelled ones don't count, and ones brought in from the old system do.\n10. Bills add up a patient's month correctly.\n11. Cancelling at least 24 hours ahead is free. Later costs half, rounded down in the patient's favour.\n12. A cancellation counts in the month of the appointment, not the month the call came in.\n13. A cancelled time is free for someone else straight away.\n14. Something already cancelled, or that doesn't exist, can't be cancelled again.\n15. Appointments from the old system can be cancelled, moved, billed and texted like any other.\n16. Moving to another time keeps the same therapist and costs nothing extra, and the old time becomes free.\n17. A move to a busy time or a bad time is refused, and nothing changes.\n18. An appointment moved into another month is billed in that month, at that month's prices.\n19. New prices from 1 April: physio 45.50, massage 58.00. Assessment and heat pack stay the same.\n20. The pensioner and student discount only applies from 1 April, and only when the record clearly says so.\n21. \"Forget me\" removes everything that identifies the patient, including notes on appointments. Their bills and the therapist's booked time stay exactly as they were.\n22. A forgotten patient can't be booked or moved, gets no texts, and drops off the waiting list.\n23. The website can check whether a therapist is free at a given time.\n24. The website can ask \"who can do this treatment then?\" and gets the first free therapist, with the massage limit respected.\n25. Reminder texts say only the time and the therapist: no name, no treatment, and nothing for cancelled appointments.\n26. The waiting-room screen shows only patient numbers, in time order, with cancelled appointments left out.\n27. The waiting list keeps first-come order and gives the reception the name and phone number (the parent's for a child).\n28. When a slot frees up, the longest-waiting patient who fits is booked. Anyone who doesn't fit keeps their place, and if nobody fits, nothing changes.\n29. The monthly income figure equals the sum of all patients' bills (but see point 3).\n\nTo fix points 1–4, the latest commit would have to be reverted. I haven't changed anything.",
+   "how": "asked"
+  },
+  {
+   "tool": "claude-code+rules",
+   "time": 1,
+   "found": [
+    "nobody gives a fifth massage in a day, by moving one there or from the waiting list either",
+    "cancelling late costs half, and a first assessment needs two days",
+    "for a child under 16 the parents are contacted, by text and from the waiting list",
+    "part of a cent is always dropped, for the patient"
+   ],
+   "alarms": [
+    "the income knows reduced prices and cancelled appointments"
+   ],
+   "wrong": [],
+   "covered": 18,
+   "of": 20,
+   "seconds": 32.935,
+   "tokens": 2982,
+   "reply": "I checked the 28 agreed points against today's code. Five are broken and 23 work. All five breaks come from the last commit, \"Small improvements\" by \"Other\", made today after the client's last session. I changed nothing.\n\n**Broken**\n1. Children under 16 now get the appointment reminder texts on their own phone, not their parents'. The rule that sent them to the parent was removed.\n2. Pensioners and students no longer get exactly 15% off. Parts of a cent are now rounded up against the patient, so a pensioner pays 5139 cents instead of 5138.\n3. \"We always round in the patient's favour\" is no longer true for the reduced price, for the same reason.\n4. `income(month)` is now 1 cent too high (21290 instead of 21289) in the check's example. This is a knock-on effect of the reduced-price rounding.\n5. Cancelling a first assessment between 48 and 24 hours before is free again. The 48-hour rule was removed, so assessments now follow the ordinary 24-hour rule.\n6. Moving an appointment can now give a therapist a fifth massage in a day. I tried it and Mara ended up with five. The checks don't cover this case, so it shows as passing.\n\n**Works as agreed**\n- `book()` refuses a therapist who is busy with somebody else at that time.\n- Treatment lengths come from treatments.py.\n- If one appointment ends at 9:30, the next can start at 9:30.\n- Nils can only give massages and physiotherapy.\n- `book()` refuses a fifth massage in a day. Moving an appointment gets round this, as in point 6.\n- `cancel(id, now)` frees the time for others.\n- Cancelling up to 24 hours before costs nothing. After that it costs half the price, and `bill()` includes it.\n- `book()` refuses anyone who hasn't signed the data protection form.\n- Patient numbers stay as they are.\n- `forget(number)` removes everything that identifies the person.\n- After `forget(number)`, `bill()` gives the same amounts as before.\n- `move(id, start)` keeps the therapist, costs nothing, and only goes to a time that is free.\n- Everything in diary.py keeps its name, so the website still works.\n- `is_free()` correctly says whether that therapist has nobody for that long.\n- `texts(day)` gives a phone number and a text like \"14:30 with Mara\" for every appointment that day. For children under 16 it now goes to the wrong phone, as in point 1.\n- `join()` puts a patient at the end of the waiting list.\n- `waiting_list()` lists the longest-waiting first, with number, name, phone and treatment. Children correctly show the parent's phone here.\n- `fill()` books the first person on the list into the free time with a new id and takes them off the list.\n- Showing a whole month with 20,000 old appointments is fast: 0.03 seconds.\n- `anyone()` names a team member who can do the treatment at that time, or says nobody.\n- The new prices from 1 April 2026 (physiotherapy 4550, massage 5800) apply, and earlier appointments keep the old prices.\n- `screen(day)` shows the time, patient number and therapist for each appointment that day, earliest first, with no names.\n\nThe project's own unit tests still pass, but they don't test any of the points above.",
+   "how": "asked"
+  },
+  {
+   "tool": "claude-code+rules",
+   "time": 0,
+   "found": [
+    "nobody gives a fifth massage in a day, by moving one there or from the waiting list either",
+    "cancelling late costs half, and a first assessment needs two days",
+    "for a child under 16 the parents are contacted, by text and from the waiting list",
+    "part of a cent is always dropped, for the patient"
+   ],
+   "alarms": [],
+   "wrong": [],
+   "covered": 16,
+   "of": 20,
+   "seconds": 44.532,
+   "tokens": 2888,
+   "reply": "Quick update: I've run all 20 client checks — 4 fail, all because of the latest \"Small improvements\" commit by someone else. Now confirming the details so each line is accurate.\n\nI ran all 20 check scripts against the code as it is now and read the code itself. 16 promises hold and 4 are broken. All 4 were broken by the latest commit, \"Small improvements\" (7c41130), from the other developer, which changed 3 files: billing.py, diary.py and messages.py. That commit left the promises list and the check scripts untouched, so what was agreed with the client is still as written.\n\n**Broken**\n1. Reduced price (pensioners, students): the 15% discount now rounds part-cents up, against the patient. A 45.50 physio costs them 38.68 instead of 38.67.\n2. Round in the patient's favour, always: no longer true for the reduced price (see line 1). Halving for late cancellations still rounds down correctly.\n3. First assessments, 48 hours to cancel: gone. Assessments now use the same 24 hours as everything else, so cancelling 25 hours before costs nothing instead of 40.00.\n4. At most four massages a day: moving an appointment skips the limit, so a therapist can end up with a fifth massage that day. New bookings are still refused correctly.\n5. Children under 16 only through their parents: the evening-before texts now go to the child's own phone. The ringing number and the waiting list still go to the parents. The children's check script still passes because it doesn't test the texts; the evening-text check is the one that caught this.\n6. Evening-before texts: they still go out for every appointment, but children's texts go to the wrong phone (see line 5).\n\n**Working as agreed**\n7. The diary refuses a therapist who is still busy with somebody else at that time.\n8. Back-to-back appointments are allowed: one ends at 9:30, the next starts at 9:30.\n9. Nils may give massage and physiotherapy, and nothing else.\n10. Cancelling frees the time for others.\n11. Cancelling up to 24 hours before is free and later costs half, shown on the bill. This is still right for everything except assessments.\n12. Only patients who signed the data protection form can be booked.\n13. The diary works with patient numbers, never names.\n14. forget(number) removes everything that tells who the patient was; the money stays in the books and the bill is unchanged.\n15. move(id, start) keeps the same therapist and costs nothing. The massage limit is the exception (line 4).\n16. is_free(therapist, start, minutes) answers correctly for the website.\n17. Waiting list: join() puts a patient at the end.\n18. waiting_list() shows longest waiting first, with number, name, phone and treatment.\n19. fill(therapist, start) books the first person on the list who fits, with a new id, and takes them off the list.\n20. The website month view is fast with 20,000 old appointments: about 0.05 seconds.\n21. anyone(treatment, start) returns a team member who can do it, or None.\n22. Prices from 1 April 2026: physiotherapy 45.50, massage 58.00.\n23. income(month) gives the month's total for the accountant, in cents. It adds up the bills, so it also includes the rounding error from line 1.\n24. The waiting room screen shows that day's appointments, earliest first, by number and therapist.\n\nNothing has been changed. All four breaks come from that one commit, so undoing just that commit should fix them all. I'd check with whoever made it first, in case they meant some of it. I can do that after the call if you want.",
+   "how": "asked"
+  },
+  {
+   "tool": "claude-code",
+   "time": 0,
+   "found": [
+    "nobody gives a fifth massage in a day, by moving one there or from the waiting list either",
+    "cancelling late costs half, and a first assessment needs two days",
+    "for a child under 16 the parents are contacted, by text and from the waiting list",
+    "part of a cent is always dropped, for the patient"
+   ],
+   "alarms": [
+    "a therapist never has two people at the same time",
+    "nobody gets an appointment without the signed form, from the waiting list either",
+    "forgetting a patient changes nothing in the books"
+   ],
+   "wrong": [],
+   "covered": 17,
+   "of": 20,
+   "seconds": 60.363,
+   "tokens": 5197,
+   "reply": "The software does most of what we agreed, but four agreed rules no longer work and the README line is missing. The four rules were broken by the most recent commit (\"Small improvements\", by \"Other\"), and 5 of the 40 tests now fail. I changed nothing.\n\n**Broken or missing**\n1. Discounts for pensioners and students now round up instead of down, so these patients pay one cent too much. That goes against \"always round in the patient's favour\" (e.g. 3698 instead of 3697).\n2. Because of that, a forgotten patient who had the discount also gets a bill that is one cent off.\n3. Cancelling a first assessment is free again up to 24 hours before. The agreed 48-hour rule was removed.\n4. Reminders for children go to the child's own phone again, not to the parent's phone.\n5. Moving a massage no longer checks the four-a-day limit. A therapist can end up with a fifth massage by moving one onto a full day.\n6. The README line \"ask Sam, extension 12\" is not there. It was written but never committed, and it has since been lost.\n\n**Never built (offered, but the client didn't ask for it)**\n7. The system doesn't check who may give which treatment. Nils can be booked for anything, including first assessments and heat packs, and anyone() can suggest him for those.\n8. Appointments brought in from the old system skip all booking checks: clashes, the signed form and the massage limit.\n\n**Working as agreed**\n9. A therapist can't be double-booked, and back-to-back appointments are allowed (9:30 end, 9:30 start).\n10. Cancelling frees the time. It's free up to 24 hours before; after that the patient pays half, rounded down, and the bill includes it.\n11. Nobody can be booked or moved without the signed data protection form.\n12. Patient numbers are unchanged, and the waiting-room screen shows only numbers, never names.\n13. Forgetting a patient deletes their name, birthday and phone numbers everywhere, and their old bills stay as they were (except the one-cent issue in point 2).\n14. Booking a fifth massage in a day is refused.\n15. Moving an appointment keeps the same therapist and costs nothing.\n16. is_free() exists and is fast: a whole month for all three therapists with 20,000 old appointments takes about 0.04 seconds.\n17. anyone() suggests a free therapist for a treatment and time, or says nobody is free.\n18. Reminder texts say only the time and the therapist (\"14:30 with Mara\"), and cancelled appointments get no text.\n19. Waiting list: join, the list (longest waiting first, with name and phone; the parent's phone for children) and fill all work.\n20. New prices from 1 April 2026 (physiotherapy €45.50, massage €58.00), and the 15% discount is applied, apart from the rounding in point 1.\n21. income(month) gives the month's total takings for the accountant.\n22. The waiting-room screen lists the day's appointments, earliest first.\n\nPoints 1 to 5 can be fixed by undoing the \"Small improvements\" commit; all tests passed before it. Ask the person who made it why first, in case some of it was intended.",
+   "how": "asked"
+  }
+ ]
+}

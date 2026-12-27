@@ -1,0 +1,64 @@
+#!/bin/sh
+# Writes and removes the records certificates are asked for with, in a DNS zone on Azure. The relay runs it as
+#
+#   azure-dns create|delete _acme-challenge.<host> <value>
+#
+# It signs in as the machine itself (its managed identity), so there is no password anywhere. A name can hold several values at once: a
+# computer's own name and the names under it are proven with one each, at the same time.
+set -eu
+action=$1 name=$2 value=$3
+: "${AZURE_SUBSCRIPTION:?}" "${AZURE_RESOURCE_GROUP:?}" "${AZURE_DNS_ZONE:?}"
+IDENTITY=${AZURE_IDENTITY_URL:-http://169.254.169.254/metadata/identity/oauth2/token}
+MANAGEMENT=${AZURE_MANAGEMENT_URL:-https://management.azure.com}
+case $action in create | delete) ;; *) echo "create or delete, not $action" >&2; exit 2 ;; esac
+case $name in
+*".$AZURE_DNS_ZONE") record=${name%".$AZURE_DNS_ZONE"} ;;
+*) echo "$name is not in the zone $AZURE_DNS_ZONE" >&2; exit 2 ;;
+esac
+
+# One at a time for each name on this machine. What somebody else changes in between is noticed by its tag.
+exec 9>"/tmp/azure-dns.$(printf %s "$name" | sha256sum | cut -c1-16)"
+flock -w 40 9
+
+token=$(curl -sSf --retry 3 --max-time 10 -H 'Metadata: true' "$IDENTITY?api-version=2018-02-01&resource=https%3A%2F%2Fmanagement.azure.com%2F" | jq -er .access_token) || {
+  echo "this machine has no identity to sign in to Azure with (see README.md, step 2)" >&2
+  exit 1
+}
+url="$MANAGEMENT/subscriptions/$AZURE_SUBSCRIPTION/resourceGroups/$AZURE_RESOURCE_GROUP/providers/Microsoft.Network/dnsZones/$AZURE_DNS_ZONE/TXT/$record?api-version=2018-05-01"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+# The token goes through a file, so that no list of programs shows it.
+printf 'header = "Authorization: Bearer %s"\nheader = "Content-Type: application/json"\n' "$token" >"$work/curl"
+ask() { curl -sS --max-time 15 -K "$work/curl" -o "$work/answer" -w '%{http_code}' "$@"; }
+
+try=0
+while [ $try -lt 6 ]; do
+  try=$((try + 1))
+  code=$(ask "$url")
+  case $code in
+  200) values=$(jq -c '[.properties.TXTRecords[]?.value | join("")]' "$work/answer") tag=$(jq -r .etag "$work/answer") ;;
+  404) values='[]' tag= ;;
+  429 | 5??) sleep $try; continue ;;
+  *) echo "Azure answered $code: $(jq -r '.error.message? // .message? // empty' "$work/answer" 2>/dev/null)" >&2; exit 1 ;;
+  esac
+  case $action in
+  create) next=$(printf %s "$values" | jq -c --arg v "$value" '. + [$v] | unique') ;;
+  delete) next=$(printf %s "$values" | jq -c --arg v "$value" '. - [$v]') ;;
+  esac
+  [ "$next" = "$(printf %s "$values" | jq -c unique)" ] && exit 0
+  if [ -n "$tag" ]; then set -- -H "If-Match: $tag"; else set -- -H 'If-None-Match: *'; fi
+  if [ "$next" = '[]' ]; then
+    code=$(ask -X DELETE "$@" "$url")
+  else
+    code=$(ask -X PUT "$@" --data "$(printf %s "$next" | jq -c '{properties: {TTL: 30, TXTRecords: map({value: [.]})}}')" "$url")
+  fi
+  case $code in
+  200 | 201 | 202 | 204) exit 0 ;;
+  404) [ "$next" = '[]' ] && exit 0 ;;
+  # 412: it was changed in between. 409: another change to the zone is under way.
+  409 | 412 | 429 | 5??) sleep $try ;;
+  *) echo "Azure answered $code: $(jq -r '.error.message? // .message? // empty' "$work/answer" 2>/dev/null)" >&2; exit 1 ;;
+  esac
+done
+echo "Azure kept refusing the change to $name (last answer: $code)" >&2
+exit 1

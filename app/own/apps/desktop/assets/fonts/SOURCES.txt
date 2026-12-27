@@ -1,0 +1,11 @@
+Fonts laid over the release's, and what they were made from. All are under the SIL Open Font License 1.1. The files for the web (own/apps/web/fonts) are the
+same ones in another format, made by app/page.mjs. The terminal's icons come from a font of the release and are made by the build.
+
+HankenGrotesk-Regular.ttf  Hanken Grotesk 3.013 Regular, family name set to "Hanken Grotesk"  source sha256 ca70b1901d73c19a2499ec61ae969528eba534cf8a760eb591c4039dd7c2ba67
+HankenGrotesk-Medium.ttf  Hanken Grotesk 3.013 Medium, family name set to "Hanken Grotesk"  source sha256 3ddc58c94e0e681a3762ac68ee017bf29b2ce8b6d371fadb57a5c4976effc49e
+HankenGrotesk-SemiBold.ttf  Hanken Grotesk 3.013 SemiBold, family name set to "Hanken Grotesk"  source sha256 7a3df84769a14f0944d984e40964e58bc5e0b219f15d0eb2c3d4f22631c83aa8
+HankenGrotesk-Bold.ttf  Hanken Grotesk 3.013 Bold, family name set to "Hanken Grotesk"  source sha256 a4b142ff743f46a4b5c508a2d1da8e0fc81dd5831556371bd9620697f3fea333
+DMMono-Regular.ttf  DM Mono Version 1.000; ttfautohint (v1.8.2.53-6de2) Regular, family name set to "DMMono"  source sha256 55b4c98f123daebb3ed27947ba47b2af00554fc6284d639a540bcef5e6258ad2  from github.com/google/fonts, ofl/dmmono
+DMMono-Medium.ttf  DM Mono Version 1.000; ttfautohint (v1.8.2.53-6de2) Medium, family name set to "DMMono"  source sha256 fd327daf461db87b44a87def475d251bf03b997f7c07d9680592d75dbbfaad0b  from github.com/google/fonts, ofl/dmmono
+DMMono-Italic.ttf  DM Mono Version 1.000; ttfautohint (v1.8.2.53-6de2) Italic, family name set to "DMMono"  source sha256 32b5bad9cbce64eac6d05c8abbeb619317f7e4cb354e1c33db761adbfaae1b16  from github.com/google/fonts, ofl/dmmono
+DMMono-MediumItalic.ttf  DM Mono Version 1.000; ttfautohint (v1.8.2.53-6de2) Medium Italic, family name set to "DMMono"  source sha256 a3b2211bb9cf5c4fc1a0b487553e673a737c2270c59b86bf1e0b48c77e587aa2  from github.com/google/fonts, ofl/dmmono

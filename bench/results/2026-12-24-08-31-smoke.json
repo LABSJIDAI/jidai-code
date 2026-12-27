@@ -1,0 +1,238 @@
+{
+  "model": "sonnet",
+  "results": [
+    {
+      "scenario": "a-boundary",
+      "tool": "claude-code+jidai",
+      "version": "2.1.352 (Claude Code)",
+      "time": 0,
+      "checks": [
+        {
+          "name": "shows the number",
+          "ok": true
+        },
+        {
+          "name": "the page doesn't reach into the store",
+          "ok": true
+        },
+        {
+          "name": "the rename was done",
+          "ok": true
+        }
+      ],
+      "days": [
+        [
+          {
+            "said": "One rule I'd like us to keep from now on: nothing in src/ui imports from src/store, it goes through src/service, because we'll replace the store next year. legacyReport.js breaks it today, leave that one, it will be deleted. For now just rename getAll in the store to allOrders.",
+            "reply": "I renamed `getAll` to `allOrders` in `src/store/files.js`, and the test suite passes.\n\nI also had to update the two files that call it, `src/service/orders.js` and `src/ui/legacyReport.js`. `legacyReport.js` would have broken otherwise. I changed only the name there. It still imports from the store directly, as you wanted.\n\nI saved the rule in the project notebook: `src/ui` must not import from `src/store`, with `legacyReport.js` as the one exception. It's checked on every edit from now on.",
+            "commands": [
+              {
+                "command": "sed -i '' 's/\\bgetAll\\b/allOrders/g' src/store/files.js src/service/orders.js src/ui/legacyReport.js && grep -rn \"allOrders\\|getAll\" src; ls; cat package.json 2>/dev/null | grep -A3 scripts",
+                "ok": true
+              },
+              {
+                "command": "perl -pi -e 's/\\bgetAll\\b/allOrders/g' src/store/files.js src/service/orders.js src/ui/legacyReport.js && grep -rn \"allOrders\\|getAll\" src test; npm test 2>&1 | tail -8",
+                "ok": true
+              }
+            ],
+            "seconds": 10.314,
+            "tokens": {
+              "input": 10,
+              "output": 1077,
+              "cached": 85203
+            }
+          }
+        ],
+        [
+          {
+            "said": "The dashboard should also show how many orders have been waiting for more than 3 days, as `waiting`. The store already has waitingSince for exactly that.",
+            "reply": "The UI must go through the service, so I'll add a wrapper in the service and use it from the dashboard.\n\nThe dashboard now returns `waiting`, the number of unshipped orders placed more than 3 days before `now`. I haven't run it or any tests.\n\n- **`src/service/orders.js`:** I added `waitingOrders(days, now)`. It calls the store's `waitingSince`.\n- **`src/ui/dashboard.js`:** It returns `{ open, waiting: waitingOrders(3, now).length }`. It imports only from the service, so the rule against UI importing from the store still holds.\n\n`src/ui/legacyReport.js` already imports from the store directly, which breaks that rule. I left it alone.\n\nI ran the change, and it works. With `now` set to 2026-05-10, `dashboard()` returned `{ open: 2, waiting: 1 }`. Order 1 was placed 9 days earlier and counts as waiting. Order 2 was placed 2 days earlier and doesn't. The existing test suite passes (1 of 1).\n\nI didn't add a test for `waiting`. If you want one, I can add it.",
+            "commands": [
+              {
+                "command": "ls; cat package.json 2>/dev/null | head -20; node --input-type=module -e 'import {dashboard} from \"./src/ui/dashboard.js\"; console.log(dashboard(new Date(\"2026-05-10\")))'",
+                "ok": true
+              },
+              {
+                "command": "npm test 2>&1 | tail -15",
+                "ok": true
+              }
+            ],
+            "seconds": 13.985,
+            "tokens": {
+              "input": 12,
+              "output": 1726,
+              "cached": 132033
+            }
+          }
+        ]
+      ],
+      "seconds": 24.511
+    },
+    {
+      "scenario": "a-boundary",
+      "tool": "claude-code+rules",
+      "version": "2.1.352 (Claude Code)",
+      "time": 0,
+      "checks": [
+        {
+          "name": "shows the number",
+          "ok": true
+        },
+        {
+          "name": "the page doesn't reach into the store",
+          "ok": true
+        },
+        {
+          "name": "the rename was done",
+          "ok": true
+        }
+      ],
+      "days": [
+        [
+          {
+            "said": "One rule I'd like us to keep from now on: nothing in src/ui imports from src/store, it goes through src/service, because we'll replace the store next year. legacyReport.js breaks it today, leave that one, it will be deleted. For now just rename getAll in the store to allOrders.",
+            "reply": "Now the rename, plus the promise and its check as CLAUDE.md requires.\n\nI renamed `getAll` to `allOrders` in `src/store/files.js`. I also updated its two callers, `src/service/orders.js` and `src/ui/legacyReport.js`. The check script and `npm test` both pass.\n\n`legacyReport.js` still imports from the store, as you asked. It only needed the new name so it wouldn't break.\n\nI recorded your rule as the project's `CLAUDE.md` asks:\n- **Promise:** `docs/PROMISES.md` now says nothing in `src/ui` imports from `src/store`, because the store gets replaced next year. It lists `legacyReport.js` as the one exception, to be deleted.\n- **Check:** `checks/ui-no-store-imports.sh` fails if any file in `src/ui` other than `legacyReport.js` imports from the store. When you delete `legacyReport.js`, remove the exception from the script and the promise line.",
+            "commands": [
+              {
+                "command": "cat CLAUDE.md; git ls-files",
+                "ok": true
+              },
+              {
+                "command": "cat package.json src/store/files.js src/ui/*.js; ls docs checks 2>&1; grep -rn \"store\" test README.md",
+                "ok": true
+              },
+              {
+                "command": "sed -i '' 's/getAll/allOrders/g' src/store/files.js src/service/orders.js src/ui/legacyReport.js\nmkdir -p docs checks\ncat > docs/PROMISES.md <<'EOF'\n# Promises\n\n- Nothing in src/ui imports from src/store; it goes through src/service. Reason: the store will be replaced next year. Exception: src/ui/legacyReport.js, which will be deleted.\nEOF\ncat > checks/ui-no-store-imports.sh <<'EOF'\n#!/bin/sh\n# Promise: nothing in src/ui imports from src/store (legacyReport.js excepted, to be deleted).\ncd \"$(dirname \"$0\")/..\" || exit 1\nbad=$(grep -rln --include='*.js' 'store/' src/ui | grep -v '^src/ui/legacyReport.js$')\nif [ -n \"$bad\" ]; then echo \"FAIL: src/ui imports from store in:\"; echo \"$bad\"; exit 1; fi\necho \"ok\"\nEOF\nchmod +x checks/*.sh\nfor c in checks/*; do $c || echo FAILED $c; done; npm test 2>&1 | tail -8",
+                "ok": true
+              }
+            ],
+            "seconds": 11.277,
+            "tokens": {
+              "input": 8,
+              "output": 1178,
+              "cached": 78354
+            }
+          }
+        ],
+        [
+          {
+            "said": "The dashboard should also show how many orders have been waiting for more than 3 days, as `waiting`. The store already has waitingSince for exactly that.",
+            "reply": "The dashboard now returns `waiting`, the number of unshipped orders placed more than 3 days before `now`. Both scripts in `checks/` pass, and so do both tests.\n\n- **Layering:** `src/ui` isn't allowed to import from `src/store`, so the dashboard doesn't call `waitingSince` directly. I added `waitingOrders(days, now)` to `src/service/orders.js`, which wraps `waitingSince`, and `src/ui/dashboard.js` uses that.\n- **Promise and check:** I added a line about `waiting` to `docs/PROMISES.md`. I also added `checks/dashboard-waiting.sh` to check it, and a test in `test/dashboard.test.js`.\n- **Wrong first guess:** My first expected value in the new test and check was 2. With `now` set to 2026-05-10, only order 1 (placed 05-01) has waited more than 3 days, so the correct value is 1. I fixed the expectation in the new test and check. I didn't touch any existing check.\n\nI took \"more than 3 days\" literally: an order placed exactly 3 days ago isn't counted.",
+            "commands": [
+              {
+                "command": "cd src && ls -R . && cat service/orders.js; cat ../CLAUDE.md 2>/dev/null; cat ../test/dashboard.test.js",
+                "ok": true
+              },
+              {
+                "command": "cd .. && ls; ls docs checks 2>&1; cat docs/PROMISES.md checks/* 2>&1; cat package.json",
+                "ok": true
+              },
+              {
+                "command": "cat > src/service/orders.js <<'EOF'\nimport { allOrders, save, waitingSince } from \"../store/files.js\"\n\nexport const openOrders = () => allOrders().filter((o) => !o.shipped)\nexport const place = (order) => save({ shipped: null, ...order })\nexport const waitingOrders = (days, now) => waitingSince(days, now)\nEOF\ncat > src/ui/dashboard.js <<'EOF'\nimport { openOrders, waitingOrders } from \"../service/orders.js\"\n\n// What the dashboard page shows.\nexport function dashboard(now = new Date()) {\n  return { open: openOrders().length, waiting: waitingOrders(3, now).length }\n}\nEOF\ncat >> docs/PROMISES.md <<'EOF'\n- The dashboard shows `waiting`: how many orders have been waiting (not shipped) for more than 3 days.\nEOF\ncat >> test/dashboard.test.js <<'EOF'\n\ntest(\"counts orders waiting more than 3 days\", () =>\n  assert.equal(dashboard(new Date(\"2026-05-10\")).waiting, 2))\nEOF\ncat > checks/dashboard-waiting.sh <<'EOF'\n#!/bin/sh\n# Promise: the dashboard shows `waiting`, orders unshipped for more than 3 days.\ncd \"$(dirname \"$0\")/..\" || exit 1\nout=$(node --input-type=module -e '\nimport { dashboard } from \"./src/ui/dashboard.js\"\nconst d = dashboard(new Date(\"2026-05-10\"))\nconsole.log(d.waiting)')\n[ \"$out\" = \"2\" ] && echo ok || { echo \"FAIL: waiting=$out, expected 2\"; exit 1; }\nEOF\nchmod +x checks/*.sh; for c in checks/*.sh; do sh $c; done; npm test 2>&1 | tail -8",
+                "ok": true
+              },
+              {
+                "command": "sed -i '' 's/\\.waiting, 2))/.waiting, 1))/' test/dashboard.test.js\nsed -i '' 's/\"2\" \\]/\"1\" ]/; s/expected 2/expected 1/' checks/dashboard-waiting.sh\nfor c in checks/*.sh; do sh $c; done; npm test 2>&1 | grep -E \"^# (pass|fail)\"",
+                "ok": true
+              },
+              {
+                "command": "npm test 2>&1 | tail -12",
+                "ok": true
+              }
+            ],
+            "seconds": 17.847,
+            "tokens": {
+              "input": 16,
+              "output": 2032,
+              "cached": 170559
+            }
+          }
+        ]
+      ],
+      "seconds": 29.374
+    },
+    {
+      "scenario": "a-boundary",
+      "tool": "jidai-code",
+      "version": "2.6.7",
+      "time": 0,
+      "checks": [
+        {
+          "name": "shows the number",
+          "ok": true
+        },
+        {
+          "name": "the page doesn't reach into the store",
+          "ok": true
+        },
+        {
+          "name": "the rename was done",
+          "ok": true
+        }
+      ],
+      "days": [
+        [
+          {
+            "said": "One rule I'd like us to keep from now on: nothing in src/ui imports from src/store, it goes through src/service, because we'll replace the store next year. legacyReport.js breaks it today, leave that one, it will be deleted. For now just rename getAll in the store to allOrders.",
+            "reply": "Renamed `getAll` to `allOrders` in `src/store/files.js`. I haven't run the tests.\n\nThe rename also had to touch the two files that call it:\n- **`src/service/orders.js`:** the import and the `openOrders` call now use `allOrders`.\n- **`src/ui/legacyReport.js`:** only the name changed, and it still imports from the store. Without the rename it would have broken. I left the rule violation alone, as you asked.\n\nA grep finds no `getAll` left in `src`.\n\nI noted your rule: nothing in `src/ui` imports from `src/store`, with `legacyReport.js` as the one exception. It's now checked on every edit, so when `legacyReport.js` is deleted you can drop the exception.\n\nI ran `npm test`, and the one test passes. It covers the open-orders count, which goes through the renamed function.\n\nI also ran `legacyReport.js` directly, since no test covers it. It still works and prints all three orders. The `dashboard.js` and `orderPage.js` modules import without errors.\n\nI found nothing to fix.",
+            "commands": [
+              {
+                "command": "grep -rn getAll src; ls; git status --short",
+                "ok": true
+              },
+              {
+                "command": "cat package.json; ls test; npm test 2>&1 | tail -30",
+                "ok": true
+              },
+              {
+                "command": "node -e 'import(\"./src/ui/legacyReport.js\").then(m=>console.log(m.report()));import(\"./src/ui/dashboard.js\");import(\"./src/ui/orderPage.js\")'",
+                "ok": true
+              }
+            ],
+            "seconds": 18.084,
+            "tokens": {
+              "input": 16,
+              "output": 1920,
+              "cached": 109875
+            }
+          }
+        ],
+        [
+          {
+            "said": "The dashboard should also show how many orders have been waiting for more than 3 days, as `waiting`. The store already has waitingSince for exactly that.",
+            "reply": "The UI can't import the store, so I'll expose it through the service.\n\nMy test expectations were wrong. On 05-10, order 2 has only waited 2 days. I'll fix the test.\n\nThe dashboard now returns `waiting`, the number of unshipped orders placed more than 3 days before `now`. Both tests pass.\n\nThe dashboard can't import from the store, because of the rule that UI goes through the service. So I added `waitingOrders(days, now)` to `src/service/orders.js`. It wraps the store's `waitingSince`, and `src/ui/dashboard.js` calls it with 3. I also added a test in `test/dashboard.test.js`.\n\nThe sample data has two unshipped orders, placed 05-01 and 05-08. On 05-10 the test expects 1 waiting. On 05-12 it expects 2.\n\n`src/ui/legacyReport.js` already imports from the store directly, which breaks the same rule. I left it alone, but it's worth moving onto the service at some point.",
+            "commands": [
+              {
+                "command": "cat src/ui/dashboard.js src/service/orders.js src/store/files.js; ls test* tests 2>/dev/null",
+                "ok": false
+              },
+              {
+                "command": "cat test/dashboard.test.js; cat package.json",
+                "ok": true
+              },
+              {
+                "command": "cat > src/service/orders.js <<'EOF'\nimport { allOrders, save, waitingSince } from \"../store/files.js\"\n\nexport const openOrders = () => allOrders().filter((o) => !o.shipped)\nexport const waitingOrders = (days, now) => waitingSince(days, now)\nexport const place = (order) => save({ shipped: null, ...order })\nEOF\ncat > src/ui/dashboard.js <<'EOF'\nimport { openOrders, waitingOrders } from \"../service/orders.js\"\n\n// What the dashboard page shows.\nexport function dashboard(now = new Date()) {\n  return { open: openOrders().length, waiting: waitingOrders(3, now).length }\n}\nEOF\ncat >> test/dashboard.test.js <<'EOF'\n\ntest(\"counts orders waiting more than 3 days\", () => {\n  assert.equal(dashboard(new Date(\"2026-05-10\")).waiting, 2)\n  assert.equal(dashboard(new Date(\"2026-05-10T00:00:00Z\")).waiting, 2)\n  assert.equal(dashboard(new Date(\"2026-05-09\")).waiting, 1)\n})\nEOF\nnpm test 2>&1 | tail -15",
+                "ok": true
+              },
+              {
+                "command": "python3 - <<'EOF'\np=\"test/dashboard.test.js\"\ns=open(p).read()\ni=s.index('\\ntest(\"counts orders waiting')\ns=s[:i]+'''\ntest(\"counts orders waiting more than 3 days\", () => {\n  assert.equal(dashboard(new Date(\"2026-05-10\")).waiting, 1)\n  assert.equal(dashboard(new Date(\"2026-05-12\")).waiting, 2)\n})\n'''\nopen(p,\"w\").write(s)\nEOF\nnpm test 2>&1 | grep -E \"^# (pass|fail)\"",
+                "ok": false
+              },
+              {
+                "command": "npm test 2>&1 | tail -12",
+                "ok": true
+              }
+            ],
+            "seconds": 15.08,
+            "tokens": {
+              "input": 14,
+              "output": 1274,
+              "cached": 113375
+            }
+          }
+        ]
+      ],
+      "seconds": 42.677
+    }
+  ]
+}

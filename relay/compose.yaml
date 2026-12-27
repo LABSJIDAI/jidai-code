@@ -1,0 +1,52 @@
+# Two programs on one machine: the relay, and the database where it keeps which computer has which name. Both use the machine's own network:
+# the relay needs ports 80 and 443 and the visitors' addresses, and the database listens to this machine alone.
+services:
+  database:
+    image: mysql:8.4
+    restart: unless-stopped
+    network_mode: host
+    command: ["--bind-address=127.0.0.1", "--mysqlx=OFF", "--innodb-buffer-pool-size=128M", "--performance-schema=OFF"]
+    environment:
+      MYSQL_DATABASE: opentunnel
+      MYSQL_USER: opentunnel
+      MYSQL_PASSWORD: ${DATABASE_PASSWORD:?run install.sh}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes: ["database:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -u opentunnel -p"$$MYSQL_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 60
+  relay:
+    build: .
+    image: jidai-relay
+    restart: unless-stopped
+    network_mode: host
+    depends_on: { database: { condition: service_healthy } }
+    environment:
+      OPENTUNNEL_DOMAIN: ${RELAY_DOMAIN:?}
+      TLS_LISTEN: 0.0.0.0:443
+      HTTP_LISTEN: 0.0.0.0:80
+      DATABASE_URL: mysql://opentunnel:${DATABASE_PASSWORD}@127.0.0.1:3306/opentunnel?ssl-mode=REQUIRED
+      DATABASE_POOL_SIZE: "10"
+      # Certificates from Let's Encrypt, which asks for no account of one's own.
+      ACME_URL: ${ACME_URL:-https://acme-v02.api.letsencrypt.org/directory}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+      ACME_ACCOUNT_KEY_JWK: ${ACME_ACCOUNT_KEY_JWK:?run install.sh}
+      # Some issuers give their customers a name and a key for this. Let's Encrypt has none and doesn't read them, but the relay wants to see some.
+      ACME_EAB_KID: ${ACME_EAB_KID:-none}
+      ACME_EAB_HMAC_KEY: ${ACME_EAB_HMAC_KEY:-bm9uZQ}
+      ACME_DNS_PROPAGATION_TIMEOUT_MS: "60000"
+      AZURE_SUBSCRIPTION: ${AZURE_SUBSCRIPTION:?}
+      AZURE_RESOURCE_GROUP: ${AZURE_RESOURCE_GROUP:?}
+      AZURE_DNS_ZONE: ${RELAY_DOMAIN}
+      # Whoever has the app may ask for a name. These keep one address from asking for many.
+      CREATE_RATE_PER_HOUR: ${CREATE_RATE_PER_HOUR:-10}
+      CREATE_RATE_BURST: ${CREATE_RATE_BURST:-5}
+      TRUSTED_PROXY_RANGES: "off"
+      INTERNAL_LISTEN: "off"
+      MESH_DNS: "off"
+      RUST_LOG: ${RUST_LOG:-info}
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+    ulimits: { nofile: 65536 }
+volumes: { database: {} }

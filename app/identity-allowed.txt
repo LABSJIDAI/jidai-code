@@ -1,0 +1,12 @@
+# Where the other name may still stand, and why: <kind> <pattern>  # <reason>. Read by identity.py, which takes no line for the engine.
+#
+# Whose source this is
+data ^THIRD_PARTY_NOTICES\.md  # the licence asks for it, and the page says whose source this is
+page ^LICENSE:  # the same, for the page a phone opens
+page ^TerminalIcons-LICENSE\.txt:  # the licence of the terminal's icons, which come from a font of theirs
+
+# What others go by
+file ^Contents/Resources/plugin-types/opencode\.d\.ts  # plugins refer to it by this name
+program anoma\.ly/hex  # Hex, another program, which dictation uses where somebody has it. It isn't offered any more
+program OpenCode (Beta |Dev )?(Key|Keys|Safe Storage)  # an OpenCode on this computer is one of the browsers sign-ins can be brought from
+program ~OpenCode~  # the name of that same program in the list of browsers. Where the source has it anywhere else, identity.py finds it there

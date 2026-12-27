@@ -1,0 +1,9 @@
+{
+  "pair.description": "Shows a code for a phone or another computer to scan.",
+  "dialog.description": "Point the camera of another device at this code, or copy the link.",
+  "setup.error": "Pairing over the internet isn't possible right now. In the same network it still works.",
+  "network.title": "This network",
+  "network.description": "Devices in the same network reach this computer directly, without the internet. What passes isn't encrypted there, so use it at home rather than in a café.",
+  "network.use": "Use this network",
+  "network.error": "This computer has no address in a network right now."
+}

@@ -1,0 +1,10 @@
+id = "jidai-code"
+name = "jidai-code"
+version = "0.6.0"
+contract = "1.22"
+description = "Your project as your architect sees it: a live map, the notebook of what was decided and why, and the evidence behind every change."
+entry = "init.js"
+capabilities = ["server-rpc"]
+
+[[stores]]
+name = "seen"

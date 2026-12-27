@@ -1,0 +1,43 @@
+{
+  "name": "jidai-code",
+  "version": "0.6.0",
+  "description": "Keeps what your software was promised to do, tries it again when the code has changed, and shows what came out. An app, a plugin for Claude Code, and a command.",
+  "homepage": "https://github.com/LABSJIDAI/jidai-code#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LABSJIDAI/jidai-code.git"
+  },
+  "bugs": {
+    "url": "https://github.com/LABSJIDAI/jidai-code/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./server": "./src/index.ts",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=4 'test/**/*.test.ts'",
+    "types": "tsc -p .",
+    "format": "prettier --write src test gui app",
+    "plugin": "node claude/pack.ts",
+    "identity": "python3 -I app/identity.py"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "^2.6.7",
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
+  },
+  "prettier": {
+    "semi": false,
+    "printWidth": 120
+  },
+  "bin": {
+    "jidai": "src/cli.ts"
+  }
+}

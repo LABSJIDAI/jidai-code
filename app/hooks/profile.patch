@@ -1,0 +1,189 @@
+diff --git a/packages/desktop/apps/desktop/src/lib.rs b/packages/desktop/apps/desktop/src/lib.rs
+index eb7f8247..0da7a2d1 100644
+--- a/packages/desktop/apps/desktop/src/lib.rs
++++ b/packages/desktop/apps/desktop/src/lib.rs
+@@ -244,6 +244,8 @@ mod stdio;
+ mod app;
+ mod dialogs;
+ mod exports;
++#[cfg(not(target_arch = "wasm32"))]
++mod jidai;
+ mod kernel;
+ mod plugin_host;
+ mod session;
+@@ -561,6 +563,9 @@ pub fn run_native() {
+         unsafe { std::env::set_var("RUNE_DIRS_ROOT", root) };
+     }
+     launch::trace::begin();
++    // jidai-code: the app and its engine live in a profile of their own.
++    jidai::enter();
++    // This one notes times for a tool of the release's developers, and speaks to nobody but this computer (127.0.0.1).
+     telemetry::launched();
+     init_features();
+     #[cfg(windows)]
+diff --git a/packages/desktop/apps/desktop/src/plugin_host/runtime/sources.rs b/packages/desktop/apps/desktop/src/plugin_host/runtime/sources.rs
+index e8894223..0bc4a938 100644
+--- a/packages/desktop/apps/desktop/src/plugin_host/runtime/sources.rs
++++ b/packages/desktop/apps/desktop/src/plugin_host/runtime/sources.rs
+@@ -491,9 +491,6 @@ pub fn scan_roots() -> Vec<(Tier, PathBuf)> {
+         }
+         if let Some(data) = (env.data_dir)() {
+             push(Tier::User, data.join("plugins"));
+-            if let Some(parent) = data.parent() {
+-                push(Tier::User, parent.join("rune-opencode").join("plugins"));
+-            }
+         }
+         if let Some(cfg_dir) = std::env::var_os("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()) {
+             push(Tier::User, PathBuf::from(cfg_dir).join("plugins"));
+diff --git a/packages/desktop/apps/desktop/src/plugin_host/services/app_meta.rs b/packages/desktop/apps/desktop/src/plugin_host/services/app_meta.rs
+index 7fe9aff2..b0dcb8b2 100644
+--- a/packages/desktop/apps/desktop/src/plugin_host/services/app_meta.rs
++++ b/packages/desktop/apps/desktop/src/plugin_host/services/app_meta.rs
+@@ -560,10 +560,7 @@ fn local_option_dirs() -> Vec<PathBuf> {
+     if let Some(cfg_dir) = std::env::var_os("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()) {
+         push_last(PathBuf::from(cfg_dir));
+     }
+-    let home = crate::dirs::home();
+-    if !home.is_empty() {
+-        push_last(PathBuf::from(&home).join(".config").join("opencode"));
+-    }
++    // Not `~/.config/opencode`: those options are for the OpenCode installed beside this app.
+     if let Some(cfg) = crate::dirs::config() {
+         push_last(cfg);
+     }
+diff --git a/packages/desktop/apps/desktop/src/workspace/servers/sidecar/mod.rs b/packages/desktop/apps/desktop/src/workspace/servers/sidecar/mod.rs
+index 1618fadd..7e5d4857 100644
+--- a/packages/desktop/apps/desktop/src/workspace/servers/sidecar/mod.rs
++++ b/packages/desktop/apps/desktop/src/workspace/servers/sidecar/mod.rs
+@@ -696,6 +696,9 @@ fn registration_file(reuse: bool, isolated: bool, env: Option<&BTreeMap<String,
+ /// BackgroundService.ensure (packages/desktop/src/main/service/background-service.ts:52-156).
+ fn ensure_service(mode: ConnectMode, policy: VersionPolicy, disposed: &AtomicBool) -> Result<ConnectedService, String> {
+     let (reuse, isolated) = server_flags();
++    if !reuse && !isolated {
++        crate::jidai::prepare();
++    }
+     let mut env = shell_env::service_env(isolated);
+     let resolved = cli::resolve(&env, isolated)?;
+     let file =
+diff --git a/packages/desktop/apps/desktop/src/workspace/servers/sidecar/shell_env.rs b/packages/desktop/apps/desktop/src/workspace/servers/sidecar/shell_env.rs
+index 37df8d60..43edfe3e 100644
+--- a/packages/desktop/apps/desktop/src/workspace/servers/sidecar/shell_env.rs
++++ b/packages/desktop/apps/desktop/src/workspace/servers/sidecar/shell_env.rs
+@@ -95,6 +95,9 @@ fn apply_service_overrides(env: &mut BTreeMap<String, String>, isolated: bool) {
+     env.insert("OPENCODE_EXPERIMENTAL_ICON_DISCOVERY".into(), "true".into());
+     env.insert("OPENCODE_EXPERIMENTAL_FILEWATCHER".into(), "true".into());
+     env.insert("OPENCODE_CLIENT".into(), "desktop".into());
++    if !isolated {
++        crate::jidai::apply(env);
++    }
+ 
+     if isolated && let Some(data) = super::host::data_dir() {
+         env.insert("XDG_STATE_HOME".into(), data.to_string_lossy().into_owned());
+diff --git a/packages/desktop/apps/desktop/src/workspace/system/dirs.rs b/packages/desktop/apps/desktop/src/workspace/system/dirs.rs
+index dfbbaefc..59b990fc 100644
+--- a/packages/desktop/apps/desktop/src/workspace/system/dirs.rs
++++ b/packages/desktop/apps/desktop/src/workspace/system/dirs.rs
+@@ -30,8 +30,8 @@ use rune::dirs::AppDirs;
+ 
+ use crate::App;
+ 
+-const APP_ID: &str = "rune-opencode";
+-const DEBUG_APP_ID: &str = "rune-opencode.debug";
++const APP_ID: &str = "jidai-code";
++const DEBUG_APP_ID: &str = "jidai-code.debug";
+ 
+ /// The app's folders, for code that removes them (`install`).
+ pub(crate) fn app() -> Option<&'static AppDirs> {
+@@ -64,7 +64,7 @@ fn pr_id() -> String {
+         // Stable and beta are apps of their own beside dev's (`win_install::side_by_side`), each
+         // with its own `userData` as OpenCode Desktop's channels have; dev keeps `rune-opencode`.
+         _ => match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
+-            Some(c @ ("stable" | "beta")) => format!("{APP_ID}.{c}"),
++            Some("beta") => format!("{APP_ID}.beta"),
+             _ => APP_ID.to_owned(),
+         },
+     }
+@@ -99,7 +99,7 @@ pub fn cache() -> Option<PathBuf> {
+ pub fn logs() -> Option<PathBuf> {
+     let app = app()?;
+     #[cfg(target_os = "macos")]
+-    let logs = app.sibling(&format!("opencode-rune{}", app.id().strip_prefix(APP_ID).unwrap_or_default())).logs().to_owned();
++    let logs = app.sibling(&format!("jidai-code{}", app.id().strip_prefix(APP_ID).unwrap_or_default())).logs().to_owned();
+     #[cfg(not(target_os = "macos"))]
+     let logs = app.logs().to_owned();
+     Some(logs)
+@@ -111,50 +111,23 @@ pub fn motion_log() -> Option<PathBuf> {
+     Some(logs()?.join("motion.jsonl"))
+ }
+ 
+-/// Where the updater downloads a release and keeps its records: the team bundle's caches on
+-/// macOS (`ai.opencode.desktop` on stable, `ai.opencode.desktop.dev` on dev, beta its own), the
+-/// app's cache folder elsewhere.
++/// Where the updater downloads a release and keeps its records.
+ pub fn updates() -> Option<PathBuf> {
+-    let app = app()?;
+-    #[cfg(target_os = "macos")]
+-    let cache = {
+-        let bundle = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
+-            Some("beta") => "anomaly.opencode-rune.beta",
+-            _ => opencode_feature_updater::mac::TEAM_BUNDLE_ID,
+-        };
+-        app.sibling(bundle).cache().join("Updates")
+-    };
+-    #[cfg(not(target_os = "macos"))]
+-    let cache = app.cache().join("Updates");
+-    Some(cache)
++    Some(app()?.cache().join("Updates"))
+ }
+ 
+-/// OpenCode Desktop's Electron `userData` folders in deterministic channel priority order
+-/// (`packages/desktop/src/main/identity.ts:12-31`):
+-/// - `stable` release: strictly production (`ai.opencode.desktop`) — never cross-imports beta/dev.
+-/// - `beta` release: strictly Beta (`ai.opencode.desktop.beta`).
+-/// - `dev` / PR / debug / `RUNE_DIRS_ROOT`: Dev first (`ai.opencode.desktop.dev`), falling back
+-///   to production (`ai.opencode.desktop`) only when Dev is confirmed absent (also matches
+-///   `perf/launch.bench.ts`, which places its fixture under `config/ai.opencode.desktop`).
++/// The folders of an OpenCode Desktop to import settings and tabs from: none. jidai-code keeps a
++/// profile of its own beside an installed OpenCode and doesn't read the other's.
+ pub fn official() -> Vec<PathBuf> {
+-    let Some(app) = app() else { return Vec::new() };
+-    let names: &[&str] = if app.is_rooted() || cfg!(debug_assertions) {
+-        &["ai.opencode.desktop.dev", "ai.opencode.desktop"]
+-    } else {
+-        match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
+-            Some("stable") => &["ai.opencode.desktop"],
+-            Some("beta") => &["ai.opencode.desktop.beta"],
+-            _ => &["ai.opencode.desktop.dev", "ai.opencode.desktop"],
+-        }
+-    };
+-    names.iter().map(|n| app.sibling(n).config().to_owned()).collect()
++    Vec::new()
+ }
+ 
+-/// The browser and office engines' folders (installed versions, profiles, sockets), shared
+-/// with every Rune app: beside this app's, so `RUNE_DIRS_ROOT` moves them too.
++/// The browser and office engines' folders (installed versions, profiles, sockets), beside this
++/// app's, so `RUNE_DIRS_ROOT` moves them too. jidai-code has its own: signing out of a site or
++/// clearing history here must not do so in OpenCode.
+ #[cfg(not(target_arch = "wasm32"))]
+ pub fn engine() -> Option<AppDirs> {
+-    Some(app()?.sibling("co.anomaly.opencode"))
++    Some(app()?.sibling("jidai-code.engines"))
+ }
+ 
+ /// The folder the Hex dictation app writes its endpoint file to.
+diff --git a/packages/desktop/features/updater/src/host.rs b/packages/desktop/features/updater/src/host.rs
+index 3fedf78a..969084e1 100644
+--- a/packages/desktop/features/updater/src/host.rs
++++ b/packages/desktop/features/updater/src/host.rs
+@@ -273,6 +273,10 @@ fn eval_host_gate(decision: Decision) -> HostGate {
+ 
+ fn host_gate() -> HostGate {
+     static GATE: OnceLock<HostGate> = OnceLock::new();
++    // jidai-code is built from source: OpenCode's release feed would replace it with OpenCode.
++    if !cfg!(test) {
++        return HostGate::PackageManaged;
++    }
+     if crate::registered_config().is_none() {
+         return eval_host_gate(start_decision());
+     }

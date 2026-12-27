@@ -1,0 +1,15 @@
+{
+  "name": "jidai-code",
+  "displayName": "jidai-code",
+  "version": "0.6.0",
+  "description": "What was agreed still works, and you can show it. Keeps what your software must do in your own words, tries it again when a conversation begins and when the work stops, and says unasked what no longer holds. With a map, checked rules and a notebook.",
+  "license": "MIT",
+  "keywords": ["acceptance", "regression", "architecture", "handover", "memory"],
+  "engines": {
+    "claude-code": ">=2.1.323"
+  },
+  "hooks": "./claude/hooks.json",
+  "mcpServers": "./claude/mcp.json",
+  "agents": ["./claude/agents/inspector.md"],
+  "commands": ["./claude/commands/promises.md", "./claude/commands/inspect.md", "./claude/commands/account.md"]
+}

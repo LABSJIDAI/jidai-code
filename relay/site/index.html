@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>jidai-code relay</title>
+    <link rel="icon" href="/icon.png" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ground: #f4f6f5;
+        --dot: #cdd5d6;
+        --text: #0b0f12;
+        --quiet: #55626a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ground: #090c0f;
+          --dot: #262e34;
+          --text: #edf1f3;
+          --quiet: #98a5ac;
+        }
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font:
+          17px/1.55 system-ui,
+          sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 4px 4px, var(--dot) 0.7px, transparent 1px) 0 0 / 8px 8px,
+          var(--ground);
+      }
+      main {
+        max-width: 26rem;
+        padding: 2rem;
+      }
+      img {
+        width: 72px;
+        border-radius: 18px;
+      }
+      h1 {
+        font-size: 1.5rem;
+        line-height: 1.25;
+        margin: 1.5rem 0 0.5rem;
+      }
+      p {
+        margin: 0 0 0.75rem;
+        color: var(--quiet);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icon.png" alt="" />
+      <h1>A relay for jidai-code</h1>
+      <p>
+        When somebody pairs a phone with jidai-code on their own computer, the two meet here. What passes is encrypted
+        between them. This machine hands it on and can't read it.
+      </p>
+      <p>There is nothing to sign in to on this page.</p>
+    </main>
+  </body>
+</html>
