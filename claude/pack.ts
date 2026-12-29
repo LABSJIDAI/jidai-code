@@ -2,7 +2,7 @@
 // Claude Code would copy everything else in it as well: the app, its build, the tests.
 //
 //   node claude/pack.ts [folder]          (default: dist/claude-code)
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 const root = path.join(import.meta.dirname, "..")
@@ -28,28 +28,23 @@ if (existsSync(out) && readdirSync(out).length && !ours()) {
 mkdirSync(out, { recursive: true })
 // Somebody may keep what is packed in a repository of its own.
 for (const name of readdirSync(out)) if (name !== ".git") rmSync(path.join(out, name), { recursive: true })
-for (const part of [".claude-plugin", "claude", "src", "LICENSE", "README.md"])
+for (const part of [".claude-plugin", "claude", "src", "LICENSE"])
   cpSync(path.join(root, part), path.join(out, part), {
     recursive: true,
     filter: (from) => from === path.join(root, part) || !path.basename(from).startsWith("."),
   })
 rmSync(path.join(out, "claude/pack.ts"))
+// What Claude's plugin directory shows: a page about the plugin and nothing else, and a picture.
+renameSync(path.join(out, "claude/README.md"), path.join(out, "README.md"))
+cpSync(path.join(root, "app/own/apps/web/pwa/icons/maskable-512.png"), path.join(out, ".claude-plugin/icon.png"))
 // What only the app uses.
 for (const part of ["src/plugin", "src/index.ts", "src/rpc.ts"]) rmSync(path.join(out, part), { recursive: true })
-const { name, version, type, license, engines, bin, repository } = JSON.parse(
-  readFileSync(path.join(root, "package.json"), "utf8"),
-)
-// What the README shows and points at stays in the repository.
-const home = repository.url.replace(/^git\+|\.git$/g, "")
-const readme = readFileSync(path.join(out, "README.md"), "utf8")
-  .replace(/(srcset|src)="(?!\w+:)/g, `$1="${home}/raw/main/`)
-  .replace(/!\[([^\]]*)\]\((?!\w+:)/g, `![$1](${home}/raw/main/`)
-  .replace(/(?<!!\[[^\]]*)\]\((?!\w+:|#)/g, `](${home}/blob/main/`)
-writeFileSync(path.join(out, "README.md"), readme)
+const { name, version, type, license, engines, bin } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"))
 json("package.json", { name, version, type, license, engines, bin })
 json(".claude-plugin/marketplace.json", {
   name: "jidai",
-  owner: { name: "jidai-code" },
+  description: "The plugin of jidai-code for Claude Code.",
+  owner: { name: "Jidai Labs" },
   plugins: [{ name: plugin.name, source: "./", description: plugin.description }],
 })
 console.log(`Written: ${out}

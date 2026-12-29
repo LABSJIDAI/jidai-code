@@ -3,6 +3,9 @@
   "displayName": "jidai-code",
   "version": "0.6.0",
   "description": "What was agreed still works, and you can show it. Keeps what your software must do in your own words, tries it again when a conversation begins and when the work stops, and says unasked what no longer holds. With a map, checked rules and a notebook.",
+  "author": { "name": "Jidai Labs", "url": "https://openjidai.com" },
+  "homepage": "https://openjidai.com/code/",
+  "repository": "https://github.com/LABSJIDAI/jidai-code",
   "license": "MIT",
   "keywords": ["acceptance", "regression", "architecture", "handover", "memory"],
   "engines": {
