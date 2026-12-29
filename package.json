@@ -1,0 +1,12 @@
+{
+  "name": "jidai-code",
+  "version": "0.6.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "jidai": "src/cli.ts"
+  }
+}

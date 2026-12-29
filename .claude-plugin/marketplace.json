@@ -1,0 +1,14 @@
+{
+  "name": "jidai",
+  "description": "The plugin of jidai-code for Claude Code.",
+  "owner": {
+    "name": "Jidai Labs"
+  },
+  "plugins": [
+    {
+      "name": "jidai-code",
+      "source": "./",
+      "description": "What was agreed still works, and you can show it. Keeps what your software must do in your own words, tries it again when a conversation begins and when the work stops, and says unasked what no longer holds. With a map, checked rules and a notebook."
+    }
+  ]
+}
