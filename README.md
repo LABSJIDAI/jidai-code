@@ -179,6 +179,9 @@ website sign-ins) in `~/Library/Application Support`, `~/Library/Caches` and `~/
 
 That a program ran on this computer at this moment, and that this came out. It stands beside your tests, reviews and audits.
 [docs/BENCH.md](docs/BENCH.md) has everything we measured against agents without it, and how to repeat it.
+The answers themselves are open data, on [Hugging Face](https://huggingface.co/datasets/sefa-ozdemir/broken-agreements) and
+[Kaggle](https://www.kaggle.com/datasets/itsmsefa/broken-agreements-do-coding-agents-speak-up), with a
+[notebook](https://www.kaggle.com/code/itsmsefa/do-coding-agents-speak-up-when-something-broke) that goes through them.
 
 To begin with the habit alone, put four short rules into a CLAUDE.md. They are `METHOD` in [bench/tools.ts](bench/tools.ts), free to copy.
 
